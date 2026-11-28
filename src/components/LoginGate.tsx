@@ -6,12 +6,13 @@ import { Shield, Lock, Mail, User, UserPlus, CheckCircle, AlertCircle, LogIn, Ch
 
 interface LoginGateProps {
   secureLogin: boolean;
+  onSwitchLoginMode?: () => void;
   onLogin: (user: AccessUser) => void;
   accessUsers: AccessUser[];
   onAddAccessUser: (newUser: AccessUser) => void;
 }
 
-export default function LoginGate({ secureLogin, onLogin, accessUsers, onAddAccessUser }: LoginGateProps) {
+export default function LoginGate({ secureLogin, onSwitchLoginMode, onLogin, accessUsers, onAddAccessUser }: LoginGateProps) {
   const [emailInput, setEmailInput] = useState('');
   const [loginPassword, setLoginPassword] = useState('');
   const [isSigningIn, setIsSigningIn] = useState(false);
@@ -283,6 +284,21 @@ export default function LoginGate({ secureLogin, onLogin, accessUsers, onAddAcce
                 <LogIn className="w-4 h-4" /> VALIDAR E ACESSAR ÁREA DE ENSINO
               </button>
             </form>
+
+            {onSwitchLoginMode && (
+              <button
+                type="button"
+                disabled={isSigningIn}
+                onClick={() => {
+                  setLoginPassword('');
+                  setErrorMsg(null);
+                  onSwitchLoginMode();
+                }}
+                className="w-full rounded-xl border border-[#1c2c36] px-4 py-2 text-sm font-semibold text-[#66D9CC] hover:bg-[#11212b] disabled:opacity-50"
+              >
+                {secureLogin ? 'Voltar ao login habitual' : 'Entrar com a senha do Firebase para usar o chat'}
+              </button>
+            )}
 
             {/* 
             <div className="relative py-2 flex items-center justify-center select-none">

@@ -60,18 +60,15 @@ legada `accessUsers` continua servindo ao cadastro visual do portal. A adoção
 em produção exige migrar os usuários existentes e revisar as regras do Firestore.
 
 
-## Piloto do chat no dom?nio de produ??o
+## Chat no dom?nio de produ??o
 
-O piloto permite que os participantes usem o login do Firebase pelo endere?o
-`https://masonicacademy.vercel.app/?chat-piloto=1`. O endere?o habitual preserva
-o fluxo atual de login do portal. A autoriza??o do chat continua no servidor,
-pela lista de UIDs em `ACADEMY_CHAT_UIDS`. O par?metro na URL s? seleciona a tela
-de login.
+Durante a transi??o, o endere?o habitual do portal oferece o login atual e
+a op??o de entrar com a senha do Firebase para usar o chat. Quem j? entrou
+pelo login antigo pode selecionar **Entrar para usar o chat** na ?rea logada.
+O endere?o com `?chat-piloto=1` continua abrindo o formul?rio do Firebase.
 
-Para ativar o piloto, configure na Vercel, no ambiente Production,
-`VITE_ACADEMY_CHAT_PILOT=true` e
-`VITE_ACADEMY_CHAT_URL=https://05souza.pythonanywhere.com/academy-chat-prod/ask`.
-Mantenha os valores do Firebase correspondentes ao projeto de produ??o.
-Valide o acesso pelo endere?o habitual e pelo link do piloto com uma conta
-autorizada. Para retirar o piloto, limpe `VITE_ACADEMY_CHAT_URL` de Production e
-fa?a um novo deploy.
+A autoriza??o continua na API pela lista de UIDs em `ACADEMY_CHAT_UIDS`.
+Para manter os dois logins dispon?veis, use `VITE_ACADEMY_CHAT_PILOT=true`
+e configure `VITE_ACADEMY_CHAT_URL` com o endpoint de produ??o. Mantenha os
+valores do Firebase correspondentes ao projeto de produ??o. Para retirar
+o chat, limpe `VITE_ACADEMY_CHAT_URL` de Production e fa?a um novo deploy.

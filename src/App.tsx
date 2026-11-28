@@ -188,14 +188,19 @@ export default function App() {
 
   // Simulated active user & accesses database
   const chatEndpoint = import.meta.env.VITE_ACADEMY_CHAT_URL?.trim();
-  const pilotMode = import.meta.env.VITE_ACADEMY_CHAT_PILOT === 'true';
+  const parallelLoginEnabled = Boolean(
+    chatEndpoint && import.meta.env.VITE_ACADEMY_CHAT_PILOT === 'true'
+  );
+  const [useFirebaseLogin, setUseFirebaseLogin] = useState(
+    () => new URLSearchParams(window.location.search).get('chat-piloto') === '1'
+  );
   const requiresFirebaseLogin = Boolean(
-    chatEndpoint && (!pilotMode || new URLSearchParams(window.location.search).get('chat-piloto') === '1')
+    chatEndpoint && (!parallelLoginEnabled || useFirebaseLogin)
   );
   const [firebaseUser, setFirebaseUser] = useState<User | null>(null);
   const [authReady, setAuthReady] = useState(false);
   useEffect(() => {
-    if (!requiresFirebaseLogin) return;
+    if (!chatEndpoint) return;
     const auth = initializeFirebaseAuth();
     if (!auth) {
       setAuthReady(true);
@@ -205,7 +210,7 @@ export default function App() {
       setFirebaseUser(user);
       setAuthReady(true);
     });
-  }, [requiresFirebaseLogin]);
+  }, [chatEndpoint]);
   const [currentUser, setCurrentUser] = useState<AccessUser | null>(null);
   const [isSessionLoaded, setIsSessionLoaded] = useState(false);
 
@@ -2456,6 +2461,7 @@ export default function App() {
     return (
       <LoginGate
         secureLogin={requiresFirebaseLogin}
+        onSwitchLoginMode={parallelLoginEnabled ? () => setUseFirebaseLogin(!requiresFirebaseLogin) : undefined}
         onLogin={handleSelectUser}
         accessUsers={accessUsers}
         onAddAccessUser={handleAddAccessUser}
@@ -2485,8 +2491,20 @@ export default function App() {
         logoUrl={lodges.find(l => l.id === (currentUser?.lodgeId || 'lodge-cavaleiros'))?.logoUrl}
       />
 
-      {requiresFirebaseLogin && chatEndpoint && firebaseUser && isChatSession && (
+      {chatEndpoint && firebaseUser && isChatSession && (
         <AcademyChat endpoint={chatEndpoint} user={firebaseUser} />
+      )}
+
+      {parallelLoginEnabled && authReady && !isChatSession && (
+        <div className="mx-auto my-4 w-[calc(100%-2rem)] max-w-3xl px-4">
+          <button
+            type="button"
+            onClick={() => setUseFirebaseLogin(true)}
+            className="rounded-lg border border-[#E9C349]/40 px-4 py-2 text-sm font-semibold text-[#E9C349] hover:bg-[#E9C349]/10"
+          >
+            Entrar para usar o chat
+          </button>
+        </div>
       )}
 
       {/* Main Container Content */}
