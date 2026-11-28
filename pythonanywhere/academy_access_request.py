@@ -19,11 +19,12 @@ def create_access_request_app(config_path):
     config = dotenv_values(config_path)
     relay_url = config["ACCESS_REQUEST_RELAY_URL"]
     relay_secret = config["ACCESS_REQUEST_RELAY_SECRET"]
-    origin = config["ACCESS_REQUEST_ORIGIN"]
+    allowed_origins = set(config["ACCESS_REQUEST_ORIGIN"].split())
     if (
         not re.fullmatch(r"https://script\.google\.com/macros/s/[A-Za-z0-9_-]+/exec", relay_url)
         or len(relay_secret) < 32
-        or not origin.startswith("https://")
+        or not allowed_origins
+        or any(not origin.startswith("https://") for origin in allowed_origins)
     ):
         raise ValueError("Configura??o de pedidos de acesso inv?lida.")
 
@@ -51,7 +52,8 @@ def create_access_request_app(config_path):
     def add_headers(response):
         response.headers["Cache-Control"] = "no-store"
         response.headers["Vary"] = "Origin"
-        if request.headers.get("Origin") == origin:
+        origin = request.headers.get("Origin")
+        if origin in allowed_origins:
             response.headers["Access-Control-Allow-Origin"] = origin
             response.headers["Access-Control-Allow-Headers"] = "Content-Type"
             response.headers["Access-Control-Allow-Methods"] = "POST, OPTIONS"
@@ -59,7 +61,7 @@ def create_access_request_app(config_path):
 
     @app.route("/submit", methods=["POST", "OPTIONS"])
     def submit():
-        if request.headers.get("Origin") != origin:
+        if request.headers.get("Origin") not in allowed_origins:
             return jsonify(error="origin_not_allowed"), 403
         if request.method == "OPTIONS":
             return "", 204

@@ -10,8 +10,12 @@ interface LoginGateProps {
   accessUsers: AccessUser[];
 }
 
+const productionOrigins = [
+  'https://www.masonicacademy.com.br',
+  'https://masonicacademy.vercel.app',
+];
 const accessRequestEndpoint = import.meta.env.VITE_ACADEMY_ACCESS_REQUEST_URL?.trim()
-  || (globalThis.location?.origin === 'https://masonicacademy.vercel.app'
+  || (productionOrigins.includes(globalThis.location?.origin ?? '')
     ? 'https://05souza.pythonanywhere.com/access-request/submit'
     : undefined);
 
