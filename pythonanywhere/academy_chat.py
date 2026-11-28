@@ -1,34 +1,48 @@
-﻿import importlib
+import importlib
 import os
-from functools import lru_cache
+from threading import Lock
 
 import firebase_admin
-from dotenv import load_dotenv
-from firebase_admin import auth
+from dotenv import dotenv_values, load_dotenv
+from firebase_admin import auth, credentials
 from flask import Flask, jsonify, request
 
 
-def create_app():
-    load_dotenv()
-    origin = os.environ["ACADEMY_CHAT_ORIGIN"]
-    allowed_uids = set(os.environ["ACADEMY_CHAT_UIDS"].split())
+_bot_load_lock = Lock()
+
+
+def load_bot(module_name):
+    with _bot_load_lock:
+        bot = importlib.import_module(module_name)
+        if not bot.vector_store:
+            loader = getattr(bot, "load_vector_store", None) or bot.load_vector_store_from_url
+            loader()
+        if not bot.vector_store:
+            raise RuntimeError("Base de documentos indispon?vel.")
+        return bot
+
+
+def create_app(config_path=None, *, firebase_app_name="academy-chat"):
+    if config_path is None:
+        load_dotenv()
+        config = os.environ
+        credential = None
+    else:
+        config = dotenv_values(config_path)
+        credential = credentials.Certificate(config["GOOGLE_APPLICATION_CREDENTIALS"])
+
+    origin = config["ACADEMY_CHAT_ORIGIN"]
+    allowed_uids = set(config["ACADEMY_CHAT_UIDS"].split())
+    bot_module = config["ACADEMY_BOT_MODULE"]
     if not allowed_uids:
         raise ValueError("Configure ao menos um UID autorizado.")
     firebase = firebase_admin.initialize_app(
-        options={"projectId": os.environ["ACADEMY_FIREBASE_PROJECT_ID"]},
-        name="academy-chat",
+        credential=credential,
+        options={"projectId": config["ACADEMY_FIREBASE_PROJECT_ID"]},
+        name=firebase_app_name,
     )
     app = Flask(__name__)
     app.config["MAX_CONTENT_LENGTH"] = 8192
-
-    @lru_cache(maxsize=1)
-    def load_bot():
-        bot = importlib.import_module(os.environ["ACADEMY_BOT_MODULE"])
-        loader = getattr(bot, "load_vector_store", None) or bot.load_vector_store_from_url
-        loader()
-        if not bot.vector_store:
-            raise RuntimeError("Base de documentos indisponível.")
-        return bot
 
     @app.after_request
     def headers(response):
@@ -64,7 +78,7 @@ def create_app():
             return jsonify(error="invalid_question"), 400
 
         try:
-            bot = load_bot()
+            bot = load_bot(bot_module)
             embedding = bot.get_embedding(question.strip())
             if embedding is None:
                 return jsonify(error="embedding_unavailable"), 502
