@@ -31,7 +31,8 @@ def create_app(config_path=None, *, firebase_app_name="academy-chat"):
         config = dotenv_values(config_path)
         credential = credentials.Certificate(config["GOOGLE_APPLICATION_CREDENTIALS"])
 
-    origin = config["ACADEMY_CHAT_ORIGIN"]
+    allowed_origins = set(config["ACADEMY_CHAT_ORIGIN"].split())
+    allow_approved_accounts = config.get("ACADEMY_CHAT_ACCEPT_APPROVAL_CLAIM") == "true"
     allowed_uids = set(config["ACADEMY_CHAT_UIDS"].split())
     bot_module = config["ACADEMY_BOT_MODULE"]
     if not allowed_uids:
@@ -48,7 +49,8 @@ def create_app(config_path=None, *, firebase_app_name="academy-chat"):
     def headers(response):
         response.headers["Cache-Control"] = "no-store"
         response.headers["Vary"] = "Origin"
-        if request.headers.get("Origin") == origin:
+        origin = request.headers.get("Origin")
+        if origin in allowed_origins:
             response.headers["Access-Control-Allow-Origin"] = origin
             response.headers["Access-Control-Allow-Headers"] = "Authorization, Content-Type"
             response.headers["Access-Control-Allow-Methods"] = "POST, OPTIONS"
@@ -57,7 +59,7 @@ def create_app(config_path=None, *, firebase_app_name="academy-chat"):
     @app.route("/ask", methods=["POST", "OPTIONS"])
     def ask():
         if request.method == "OPTIONS":
-            return ("", 204) if request.headers.get("Origin") == origin else ("", 403)
+            return ("", 204) if request.headers.get("Origin") in allowed_origins else ("", 403)
 
         scheme, _, token = request.headers.get("Authorization", "").partition(" ")
         if scheme.lower() != "bearer" or not token or len(token) > 8192:
@@ -69,7 +71,8 @@ def create_app(config_path=None, *, firebase_app_name="academy-chat"):
         except Exception as error:
             app.logger.warning("Verificação Firebase indisponível: %s", type(error).__name__)
             return jsonify(error="auth_unavailable"), 503
-        if identity["uid"] not in allowed_uids:
+        approved = allow_approved_accounts and identity.get("academy_chat") is True
+        if identity["uid"] not in allowed_uids and not approved:
             return jsonify(error="access_denied"), 403
 
         data = request.get_json(silent=True)
