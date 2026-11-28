@@ -188,10 +188,14 @@ export default function App() {
 
   // Simulated active user & accesses database
   const chatEndpoint = import.meta.env.VITE_ACADEMY_CHAT_URL?.trim();
+  const pilotMode = import.meta.env.VITE_ACADEMY_CHAT_PILOT === 'true';
+  const requiresFirebaseLogin = Boolean(
+    chatEndpoint && (!pilotMode || new URLSearchParams(window.location.search).get('chat-piloto') === '1')
+  );
   const [firebaseUser, setFirebaseUser] = useState<User | null>(null);
   const [authReady, setAuthReady] = useState(false);
   useEffect(() => {
-    if (!chatEndpoint) return;
+    if (!requiresFirebaseLogin) return;
     const auth = initializeFirebaseAuth();
     if (!auth) {
       setAuthReady(true);
@@ -201,7 +205,7 @@ export default function App() {
       setFirebaseUser(user);
       setAuthReady(true);
     });
-  }, [chatEndpoint]);
+  }, [requiresFirebaseLogin]);
   const [currentUser, setCurrentUser] = useState<AccessUser | null>(null);
   const [isSessionLoaded, setIsSessionLoaded] = useState(false);
 
@@ -2432,7 +2436,7 @@ export default function App() {
     }
   };
 
-  if (!isSessionLoaded || (chatEndpoint && !authReady)) {
+  if (!isSessionLoaded || (requiresFirebaseLogin && !authReady)) {
     return (
       <div className="min-h-screen bg-[#05151e] text-[#d4e5f2] flex flex-col items-center justify-center font-sans">
         <div className="space-y-4 text-center">
@@ -2448,10 +2452,10 @@ export default function App() {
     currentUser?.status === 'Ativo' &&
     firebaseUser.email.toLowerCase() === currentUser.email.toLowerCase()
   );
-  if (!currentUser || (chatEndpoint && !isChatSession)) {
+  if (!currentUser || (requiresFirebaseLogin && !isChatSession)) {
     return (
       <LoginGate
-        secureLogin={Boolean(chatEndpoint)}
+        secureLogin={requiresFirebaseLogin}
         onLogin={handleSelectUser}
         accessUsers={accessUsers}
         onAddAccessUser={handleAddAccessUser}
@@ -2481,7 +2485,7 @@ export default function App() {
         logoUrl={lodges.find(l => l.id === (currentUser?.lodgeId || 'lodge-cavaleiros'))?.logoUrl}
       />
 
-      {chatEndpoint && firebaseUser && isChatSession && (
+      {requiresFirebaseLogin && chatEndpoint && firebaseUser && isChatSession && (
         <AcademyChat endpoint={chatEndpoint} user={firebaseUser} />
       )}
 
