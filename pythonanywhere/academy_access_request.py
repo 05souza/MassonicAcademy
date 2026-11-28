@@ -1,12 +1,12 @@
-﻿import re
-import smtplib
+import re
 import sqlite3
-import ssl
 import time
 from contextlib import closing
-from email.message import EmailMessage
 from hashlib import sha256
 from pathlib import Path
+from urllib.parse import urlsplit
+
+import requests
 
 from dotenv import dotenv_values
 from flask import Flask, jsonify, request
@@ -17,11 +17,15 @@ EMAIL_PATTERN = re.compile(r"[^@\s<>(),;:\\]+@[^@\s.<>(),;:\\]+(?:\.[^@\s.<>(),;
 def create_access_request_app(config_path):
     config_path = Path(config_path)
     config = dotenv_values(config_path)
-    sender = config["ACCESS_REQUEST_GMAIL"]
-    password = config["ACCESS_REQUEST_APP_PASSWORD"].replace(" ", "")
+    relay_url = config["ACCESS_REQUEST_RELAY_URL"]
+    relay_secret = config["ACCESS_REQUEST_RELAY_SECRET"]
     origin = config["ACCESS_REQUEST_ORIGIN"]
-    if not EMAIL_PATTERN.fullmatch(sender) or not password or not origin.startswith("https://"):
-        raise ValueError("Configuração de pedidos de acesso inválida.")
+    if (
+        not re.fullmatch(r"https://script\.google\.com/macros/s/[A-Za-z0-9_-]+/exec", relay_url)
+        or len(relay_secret) < 32
+        or not origin.startswith("https://")
+    ):
+        raise ValueError("Configura??o de pedidos de acesso inv?lida.")
 
     database = config_path.with_name("academy-access-rate.sqlite3")
     app = Flask(__name__)
@@ -82,20 +86,22 @@ def create_access_request_app(config_path):
         try:
             if not reserve_email(email):
                 return jsonify(error="too_many_requests"), 429
-            message = EmailMessage()
-            message["From"] = sender
-            message["To"] = sender
-            message["Reply-To"] = email
-            message["Subject"] = "Masonic Academy - solicitação de acesso"
-            message.set_content(
-                f"Nome completo: {name}\n"
-                f"E-mail informado: {email}\n\n"
-                "Confira o cadastro do aluno antes de liberar o acesso ou redefinir a senha.\n"
+            result = requests.post(
+                relay_url,
+                json={"secret": relay_secret, "name": name, "email": email},
+                timeout=15,
+                allow_redirects=False,
             )
-            with smtplib.SMTP_SSL("smtp.gmail.com", 465, context=ssl.create_default_context(), timeout=15) as smtp:
-                smtp.login(sender, password)
-                smtp.send_message(message)
-        except (OSError, smtplib.SMTPException, sqlite3.Error, ValueError) as error:
+            if result.status_code in (302, 303):
+                location = urlsplit(result.headers.get("Location", ""))
+                if location.netloc != "script.googleusercontent.com" or location.scheme != "https":
+                    raise ValueError("Redirecionamento inesperado do Apps Script.")
+                result = requests.get(location.geturl(), timeout=15, allow_redirects=False)
+            confirmation = result.json() if result.ok else None
+            if not isinstance(confirmation, dict) or confirmation.get("ok") is not True:
+                app.logger.warning("O Apps Script n?o confirmou o pedido de acesso.")
+                return jsonify(error="delivery_unavailable"), 503
+        except (requests.RequestException, sqlite3.Error, ValueError) as error:
             app.logger.warning("Falha no pedido de acesso: %s", type(error).__name__)
             return jsonify(error="delivery_unavailable"), 503
 
