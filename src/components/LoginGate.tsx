@@ -122,7 +122,11 @@ export default function LoginGate({ onLogin, accessUsers }: LoginGateProps) {
             {pending ? 'Entrando…' : 'Entrar'}
           </button>
         </form>
-        <p className="text-sm text-[#b8c9d4]">Precisa ativar seu acesso ou redefinir a senha? Fale com a administração.</p>
+        {accessRequestEndpoint ? (
+          <AccessRequestForm endpoint={accessRequestEndpoint} />
+        ) : (
+          <p className="text-sm text-[#b8c9d4]">Precisa ativar seu acesso ou redefinir a senha? Fale com a administração.</p>
+        )}
       </div>
     </div>
   );
