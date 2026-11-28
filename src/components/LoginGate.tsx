@@ -10,7 +10,10 @@ interface LoginGateProps {
   accessUsers: AccessUser[];
 }
 
-const accessRequestEndpoint = import.meta.env.VITE_ACADEMY_ACCESS_REQUEST_URL?.trim();
+const accessRequestEndpoint = import.meta.env.VITE_ACADEMY_ACCESS_REQUEST_URL?.trim()
+  || (globalThis.location?.origin === 'https://masonicacademy.vercel.app'
+    ? 'https://05souza.pythonanywhere.com/access-request/submit'
+    : undefined);
 
 const masterAdmin: AccessUser = {
   id: 'usr-nanda-master',
