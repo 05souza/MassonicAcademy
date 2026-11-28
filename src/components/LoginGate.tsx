@@ -1,4 +1,5 @@
-﻿import { useState, type FormEvent } from 'react';
+import AccessRequestForm from './AccessRequestForm';
+import { useState, type FormEvent } from 'react';
 import { signInWithEmailAndPassword } from 'firebase/auth';
 import { Lock, LogIn, Shield, User } from 'lucide-react';
 import { initializeFirebaseAuth } from '../firebase';
@@ -8,6 +9,8 @@ interface LoginGateProps {
   onLogin: (user: AccessUser) => void;
   accessUsers: AccessUser[];
 }
+
+const accessRequestEndpoint = import.meta.env.VITE_ACADEMY_ACCESS_REQUEST_URL?.trim();
 
 const masterAdmin: AccessUser = {
   id: 'usr-nanda-master',
