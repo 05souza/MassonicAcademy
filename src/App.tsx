@@ -188,19 +188,9 @@ export default function App() {
 
   // Simulated active user & accesses database
   const chatEndpoint = import.meta.env.VITE_ACADEMY_CHAT_URL?.trim();
-  const parallelLoginEnabled = Boolean(
-    chatEndpoint && import.meta.env.VITE_ACADEMY_CHAT_PILOT === 'true'
-  );
-  const [useFirebaseLogin, setUseFirebaseLogin] = useState(
-    () => new URLSearchParams(window.location.search).get('chat-piloto') === '1'
-  );
-  const requiresFirebaseLogin = Boolean(
-    chatEndpoint && (!parallelLoginEnabled || useFirebaseLogin)
-  );
   const [firebaseUser, setFirebaseUser] = useState<User | null>(null);
   const [authReady, setAuthReady] = useState(false);
   useEffect(() => {
-    if (!chatEndpoint) return;
     const auth = initializeFirebaseAuth();
     if (!auth) {
       setAuthReady(true);
@@ -210,7 +200,7 @@ export default function App() {
       setFirebaseUser(user);
       setAuthReady(true);
     });
-  }, [chatEndpoint]);
+  }, []);
   const [currentUser, setCurrentUser] = useState<AccessUser | null>(null);
   const [isSessionLoaded, setIsSessionLoaded] = useState(false);
 
@@ -1246,10 +1236,8 @@ export default function App() {
   };
 
   const handleLogout = async () => {
-    if (chatEndpoint) {
-      const auth = initializeFirebaseAuth();
-      if (auth) await signOut(auth);
-    }
+    const auth = initializeFirebaseAuth();
+    if (auth) await signOut(auth);
     setCurrentUser(null);
     localStorage.removeItem('masonic_current_user_v1');
     sessionStorage.removeItem('masonic_logged_this_session');
@@ -2441,7 +2429,7 @@ export default function App() {
     }
   };
 
-  if (!isSessionLoaded || (requiresFirebaseLogin && !authReady)) {
+  if (!isSessionLoaded || !authReady) {
     return (
       <div className="min-h-screen bg-[#05151e] text-[#d4e5f2] flex flex-col items-center justify-center font-sans">
         <div className="space-y-4 text-center">
@@ -2452,19 +2440,16 @@ export default function App() {
     );
   }
 
-  const isChatSession = Boolean(
+  const isFirebaseSession = Boolean(
     firebaseUser?.email &&
     currentUser?.status === 'Ativo' &&
     firebaseUser.email.toLowerCase() === currentUser.email.toLowerCase()
   );
-  if (!currentUser || (requiresFirebaseLogin && !isChatSession)) {
+  if (!currentUser || !isFirebaseSession) {
     return (
       <LoginGate
-        secureLogin={requiresFirebaseLogin}
-        onSwitchLoginMode={parallelLoginEnabled ? () => setUseFirebaseLogin(!requiresFirebaseLogin) : undefined}
         onLogin={handleSelectUser}
         accessUsers={accessUsers}
-        onAddAccessUser={handleAddAccessUser}
       />
     );
   }
@@ -2491,13 +2476,9 @@ export default function App() {
         logoUrl={lodges.find(l => l.id === (currentUser?.lodgeId || 'lodge-cavaleiros'))?.logoUrl}
       />
 
-      {chatEndpoint && (isChatSession || (parallelLoginEnabled && authReady)) && (
-        <div key={isChatSession ? firebaseUser?.uid : 'chat-sign-in'}>
-          <AcademyChat
-            endpoint={chatEndpoint}
-            user={isChatSession ? firebaseUser : null}
-            onSignIn={() => setUseFirebaseLogin(true)}
-          />
+      {chatEndpoint && firebaseUser && (
+        <div key={firebaseUser.uid}>
+          <AcademyChat endpoint={chatEndpoint} user={firebaseUser} />
         </div>
       )}
 

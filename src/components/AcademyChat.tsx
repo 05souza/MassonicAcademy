@@ -5,11 +5,10 @@ import { MessageCircle, Send, X } from 'lucide-react';
 type Message = { role: 'student' | 'academy'; text: string };
 type ChatProps = {
   endpoint: string;
-  user: User | null;
-  onSignIn: () => void;
+  user: User;
 };
 
-export default function AcademyChat({ endpoint, user, onSignIn }: ChatProps) {
+export default function AcademyChat({ endpoint, user }: ChatProps) {
   const [open, setOpen] = useState(false);
   const [question, setQuestion] = useState('');
   const [messages, setMessages] = useState<Message[]>([]);
@@ -36,7 +35,7 @@ export default function AcademyChat({ endpoint, user, onSignIn }: ChatProps) {
   async function ask(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const text = question.trim();
-    if (!user || !text || pending) return;
+    if (!text || pending) return;
 
     setMessages(previous => [...previous, { role: 'student', text }]);
     setQuestion('');
@@ -105,65 +104,45 @@ export default function AcademyChat({ endpoint, user, onSignIn }: ChatProps) {
             aria-label="Conversa"
             className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto overscroll-contain p-4 text-sm leading-relaxed"
           >
-            {user ? (
-              <>
-                <p className="max-w-[88%] self-start rounded-2xl rounded-tl-sm bg-[#11212b] px-3 py-2.5">
-                  Olá! Como posso ajudar nos seus estudos?
-                </p>
-                {messages.map((message, index) => (
-                  <p
-                    key={index}
-                    className={message.role === 'student'
-                      ? 'max-w-[88%] self-end whitespace-pre-wrap break-words rounded-2xl rounded-tr-sm bg-[#E9C349] px-3 py-2.5 text-[#241a00]'
-                      : 'max-w-[88%] self-start whitespace-pre-wrap break-words rounded-2xl rounded-tl-sm bg-[#11212b] px-3 py-2.5'}
-                  >
-                    <span className="sr-only">{message.role === 'student' ? 'Você: ' : 'Academia: '}</span>
-                    {message.text}
-                  </p>
-                ))}
-                {pending && <p role="status" className="text-xs text-[#b8c9d4]">Buscando resposta…</p>}
-                {error && <p role="alert" className="text-sm text-rose-300">{error}</p>}
-              </>
-            ) : (
-              <p className="max-w-[88%] self-start rounded-2xl rounded-tl-sm bg-[#11212b] px-3 py-2.5">
-                Entre com sua senha do Firebase para conversar com a Academia.
+            <p className="max-w-[88%] self-start rounded-2xl rounded-tl-sm bg-[#11212b] px-3 py-2.5">
+              Olá! Como posso ajudar nos seus estudos?
+            </p>
+            {messages.map((message, index) => (
+              <p
+                key={index}
+                className={message.role === 'student'
+                  ? 'max-w-[88%] self-end whitespace-pre-wrap break-words rounded-2xl rounded-tr-sm bg-[#E9C349] px-3 py-2.5 text-[#241a00]'
+                  : 'max-w-[88%] self-start whitespace-pre-wrap break-words rounded-2xl rounded-tl-sm bg-[#11212b] px-3 py-2.5'}
+              >
+                <span className="sr-only">{message.role === 'student' ? 'Você: ' : 'Academia: '}</span>
+                {message.text}
               </p>
-            )}
+            ))}
+            {pending && <p role="status" className="text-xs text-[#b8c9d4]">Buscando resposta…</p>}
+            {error && <p role="alert" className="text-sm text-rose-300">{error}</p>}
           </div>
 
-          {user ? (
-            <form onSubmit={ask} className="flex shrink-0 items-end gap-2 border-t border-[#1c2c36] bg-[#0c1d27] p-3">
-              <label htmlFor="academy-question" className="sr-only">Sua pergunta</label>
-              <textarea
-                id="academy-question"
-                className="min-w-0 flex-1 resize-none rounded-xl border border-[#375061] bg-[#05151e] px-3 py-2 text-base leading-5 placeholder:text-[#8fa7b6] focus-visible:outline-2 focus-visible:outline-[#E9C349]"
-                placeholder="Digite sua pergunta"
-                value={question}
-                onChange={event => setQuestion(event.target.value)}
-                maxLength={500}
-                rows={2}
-                required
-              />
-              <button
-                type="submit"
-                aria-disabled={pending || !question.trim()}
-                aria-label="Enviar pergunta"
-                className="grid size-10 shrink-0 place-items-center rounded-xl bg-[#E9C349] text-[#241a00] hover:bg-[#ffe088] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#E9C349] aria-disabled:opacity-50"
-              >
-                <Send className="size-4" aria-hidden="true" />
-              </button>
-            </form>
-          ) : (
-            <div className="shrink-0 border-t border-[#1c2c36] bg-[#0c1d27] p-3">
-              <button
-                type="button"
-                onClick={onSignIn}
-                className="w-full rounded-xl bg-[#E9C349] px-4 py-2.5 text-sm font-semibold text-[#241a00] hover:bg-[#ffe088]"
-              >
-                Entrar para usar o chat
-              </button>
-            </div>
-          )}
+          <form onSubmit={ask} className="flex shrink-0 items-end gap-2 border-t border-[#1c2c36] bg-[#0c1d27] p-3">
+            <label htmlFor="academy-question" className="sr-only">Sua pergunta</label>
+            <textarea
+              id="academy-question"
+              className="min-w-0 flex-1 resize-none rounded-xl border border-[#375061] bg-[#05151e] px-3 py-2 text-base leading-5 placeholder:text-[#8fa7b6] focus-visible:outline-2 focus-visible:outline-[#E9C349]"
+              placeholder="Digite sua pergunta"
+              value={question}
+              onChange={event => setQuestion(event.target.value)}
+              maxLength={500}
+              rows={2}
+              required
+            />
+            <button
+              type="submit"
+              aria-disabled={pending || !question.trim()}
+              aria-label="Enviar pergunta"
+              className="grid size-10 shrink-0 place-items-center rounded-xl bg-[#E9C349] text-[#241a00] hover:bg-[#ffe088] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#E9C349] aria-disabled:opacity-50"
+            >
+              <Send className="size-4" aria-hidden="true" />
+            </button>
+          </form>
         </section>
       )}
 

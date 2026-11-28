@@ -60,16 +60,14 @@ legada `accessUsers` continua servindo ao cadastro visual do portal. A adoção
 em produção exige migrar os usuários existentes e revisar as regras do Firestore.
 
 
-## Chat no dom?nio de produ??o
+## Login ?nico e chat em produ??o
 
-Durante a transi??o, o endere?o habitual do portal oferece o login atual e
-a op??o de entrar com a senha do Firebase para usar o chat. Quem j? entrou
-pelo login antigo pode abrir o ?cone flutuante na ?rea logada e selecionar
-**Entrar para usar o chat**.
-O endere?o com `?chat-piloto=1` continua abrindo o formul?rio do Firebase.
+O portal usa Firebase Authentication com e-mail e senha. O nome de usu?rio
+continua dispon?vel quando o perfil j? tem um alias em `userAcesso`. Depois
+do login, os alunos podem abrir o chat flutuante na ?rea logada.
 
-A autoriza??o continua na API pela lista de UIDs em `ACADEMY_CHAT_UIDS`.
-Para manter os dois logins dispon?veis, use `VITE_ACADEMY_CHAT_PILOT=true`
-e configure `VITE_ACADEMY_CHAT_URL` com o endpoint de produ??o. Mantenha os
-valores do Firebase correspondentes ao projeto de produ??o. Para retirar
-o chat, limpe `VITE_ACADEMY_CHAT_URL` de Production e fa?a um novo deploy.
+Antes de publicar, confirme que os alunos ativos t?m conta, senha utiliz?vel
+e o mesmo e-mail em `accessUsers` e Authentication. Inclua os UIDs autorizados
+em `ACADEMY_CHAT_UIDS` no servidor. A API mant?m a verifica??o dessa lista
+e de sess?es revogadas. A vari?vel `VITE_ACADEMY_CHAT_URL` deve apontar para
+o endpoint de produ??o.
