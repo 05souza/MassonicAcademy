@@ -2491,19 +2491,13 @@ export default function App() {
         logoUrl={lodges.find(l => l.id === (currentUser?.lodgeId || 'lodge-cavaleiros'))?.logoUrl}
       />
 
-      {chatEndpoint && firebaseUser && isChatSession && (
-        <AcademyChat endpoint={chatEndpoint} user={firebaseUser} />
-      )}
-
-      {parallelLoginEnabled && authReady && !isChatSession && (
-        <div className="mx-auto my-4 w-[calc(100%-2rem)] max-w-3xl px-4">
-          <button
-            type="button"
-            onClick={() => setUseFirebaseLogin(true)}
-            className="rounded-lg border border-[#E9C349]/40 px-4 py-2 text-sm font-semibold text-[#E9C349] hover:bg-[#E9C349]/10"
-          >
-            Entrar para usar o chat
-          </button>
+      {chatEndpoint && (isChatSession || (parallelLoginEnabled && authReady)) && (
+        <div key={isChatSession ? firebaseUser?.uid : 'chat-sign-in'}>
+          <AcademyChat
+            endpoint={chatEndpoint}
+            user={isChatSession ? firebaseUser : null}
+            onSignIn={() => setUseFirebaseLogin(true)}
+          />
         </div>
       )}
 

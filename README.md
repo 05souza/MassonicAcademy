@@ -64,7 +64,8 @@ em produção exige migrar os usuários existentes e revisar as regras do Firest
 
 Durante a transi??o, o endere?o habitual do portal oferece o login atual e
 a op??o de entrar com a senha do Firebase para usar o chat. Quem j? entrou
-pelo login antigo pode selecionar **Entrar para usar o chat** na ?rea logada.
+pelo login antigo pode abrir o ?cone flutuante na ?rea logada e selecionar
+**Entrar para usar o chat**.
 O endere?o com `?chat-piloto=1` continua abrindo o formul?rio do Firebase.
 
 A autoriza??o continua na API pela lista de UIDs em `ACADEMY_CHAT_UIDS`.
