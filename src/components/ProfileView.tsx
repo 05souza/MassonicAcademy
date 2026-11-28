@@ -1196,6 +1196,26 @@ export default function ProfileView({
     reader.readAsArrayBuffer(file);
   };
 
+  const exportableStudentEmails = isAdmin
+    ? [...new Set(accessUsers
+        .filter(user => user.status === 'Ativo' && user.tipoUsuario !== 'admin')
+        .map(user => user.email?.trim().toLowerCase())
+        .filter(email => email && email !== currentUser.email?.trim().toLowerCase()))]
+        .sort()
+    : [];
+
+  const handleExportActiveStudents = () => {
+    if (!exportableStudentEmails.length) return;
+    const worksheet = XLSX.utils.aoa_to_sheet([
+      ['email'],
+      ...exportableStudentEmails.map(email => [email]),
+    ]);
+    worksheet['!cols'] = [{ wch: 38 }];
+    const workbook = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(workbook, worksheet, 'Alunos ativos');
+    XLSX.writeFile(workbook, 'emails-alunos-ativos.xlsx');
+  };
+
   const handleConfirmAccessImport = () => {
     if (importedAccessRows.length === 0) return;
     
@@ -4090,7 +4110,7 @@ export default function ProfileView({
                 <h3 className="font-sans font-bold text-sm text-[#d4e5f2]">Controle de Acessos</h3>
                 <p className="text-[10px] font-mono text-[#99907c] mt-0.5">Definição de privilégios de cursos por e-mail</p>
               </div>
-              <div className="flex gap-1.5">
+              <div className="flex flex-wrap justify-end gap-1.5">
                 <button
                   onClick={() => setShowAccessImportPanel(!showAccessImportPanel)}
                   className="bg-[#E9C349]/10 border border-[#E9C349]/30 text-[#f2ca50] hover:bg-[#E9C349]/20 text-[10px] font-mono font-bold px-2.5 py-1.5 rounded transition-colors flex items-center gap-1 cursor-pointer"
@@ -4098,6 +4118,17 @@ export default function ProfileView({
                 >
                   <Upload className="w-3 h-3" /> Importar
                 </button>
+                {isAdmin && (
+                  <button
+                    type="button"
+                    onClick={handleExportActiveStudents}
+                    disabled={!exportableStudentEmails.length}
+                    className="flex items-center gap-1 rounded border border-[#E9C349]/30 bg-[#E9C349]/10 px-2.5 py-1.5 font-mono text-[10px] font-bold text-[#f2ca50] transition-colors hover:bg-[#E9C349]/20 disabled:cursor-not-allowed disabled:opacity-50"
+                    title="Exportar os e-mails dos alunos ativos em Excel"
+                  >
+                    <Download className="w-3 h-3" /> Exportar
+                  </button>
+                )}
                 <button
                   onClick={handleStartCreateNewUser}
                   className="bg-[#66D9CC] text-[#02332e] text-[10px] font-mono font-bold px-2.5 py-1.5 rounded hover:bg-[#83f7eb] transition-colors flex items-center gap-1 cursor-pointer"
