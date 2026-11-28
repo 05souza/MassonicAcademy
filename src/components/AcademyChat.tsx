@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import type { User } from 'firebase/auth';
-import { MessageCircle, Send, X } from 'lucide-react';
+import { Maximize2, MessageCircle, Minimize2, Send, X } from 'lucide-react';
 
 type Message = { role: 'student' | 'academy'; text: string };
 type ChatProps = {
@@ -10,16 +10,23 @@ type ChatProps = {
 
 export default function AcademyChat({ endpoint, user }: ChatProps) {
   const [open, setOpen] = useState(false);
+  const [expanded, setExpanded] = useState(false);
   const [question, setQuestion] = useState('');
   const [messages, setMessages] = useState<Message[]>([]);
   const [error, setError] = useState('');
   const [pending, setPending] = useState(false);
   const launcher = useRef<HTMLButtonElement>(null);
+  const restoreFocus = useRef(false);
   const closeButton = useRef<HTMLButtonElement>(null);
   const conversation = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    if (open) closeButton.current?.focus();
+    if (open) {
+      closeButton.current?.focus();
+    } else if (restoreFocus.current) {
+      restoreFocus.current = false;
+      launcher.current?.focus();
+    }
   }, [open]);
 
   useEffect(() => {
@@ -28,8 +35,9 @@ export default function AcademyChat({ endpoint, user }: ChatProps) {
   }, [open, messages, pending, error]);
 
   function closeChat() {
+    restoreFocus.current = true;
     setOpen(false);
-    launcher.current?.focus();
+    setExpanded(false);
   }
 
   async function ask(event: FormEvent<HTMLFormElement>) {
@@ -80,13 +88,29 @@ export default function AcademyChat({ endpoint, user }: ChatProps) {
           id="academy-chat-panel"
           role="dialog"
           aria-labelledby="academy-chat-title"
-          className="absolute bottom-full right-0 mb-3 flex h-[min(34rem,calc(100dvh-10rem))] w-[min(24rem,calc(100vw-2rem))] flex-col overflow-hidden rounded-2xl border border-[#375061] bg-[#05151e] shadow-2xl shadow-black/60"
+          className={
+            'flex flex-col overflow-hidden rounded-2xl border border-[#375061] bg-[#05151e] shadow-2xl shadow-black/60 ' +
+            (expanded
+              ? 'fixed inset-x-3 bottom-[calc(4.75rem+env(safe-area-inset-bottom))] top-[max(0.75rem,env(safe-area-inset-top))] sm:left-auto sm:right-6 sm:w-[min(54rem,calc(100vw-3rem))]'
+              : 'absolute bottom-full right-0 mb-3 h-[min(31rem,calc(100dvh-10rem))] w-[min(24rem,calc(100vw-2rem))]')
+          }
         >
           <header className="flex shrink-0 items-center gap-3 border-b border-[#E9C349]/25 bg-[#11212b] px-4 py-3">
             <span className="grid size-10 shrink-0 place-items-center rounded-full bg-[#E9C349] text-[#241a00]" aria-hidden="true">
               <MessageCircle className="size-5" />
             </span>
             <h2 id="academy-chat-title" className="flex-1 text-sm font-bold text-[#f4e5ac]">Perguntar à Academia</h2>
+            <button
+              type="button"
+              aria-label={expanded ? 'Recolher chat' : 'Expandir chat'}
+              title={expanded ? 'Recolher chat' : 'Expandir chat'}
+              onClick={() => setExpanded(previous => !previous)}
+              className="grid size-9 shrink-0 place-items-center rounded-full text-[#d4e5f2] hover:bg-white/10 focus-visible:outline-2 focus-visible:outline-[#E9C349]"
+            >
+              {expanded
+                ? <Minimize2 className="size-5" aria-hidden="true" />
+                : <Maximize2 className="size-5" aria-hidden="true" />}
+            </button>
             <button
               ref={closeButton}
               type="button"
@@ -154,7 +178,8 @@ export default function AcademyChat({ endpoint, user }: ChatProps) {
         aria-expanded={open}
         aria-controls={open ? 'academy-chat-panel' : undefined}
         onClick={() => open ? closeChat() : setOpen(true)}
-        className="grid size-14 place-items-center rounded-full bg-[#E9C349] text-[#241a00] shadow-lg shadow-black/40 transition-colors hover:bg-[#ffe088] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#E9C349]"
+        className={'size-14 place-items-center rounded-full bg-[#E9C349] text-[#241a00] shadow-lg shadow-black/40 transition-colors hover:bg-[#ffe088] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#E9C349] ' +
+          (open && expanded ? 'hidden' : 'grid')}
       >
         {open ? <X className="size-6" aria-hidden="true" /> : <MessageCircle className="size-6" aria-hidden="true" />}
       </button>
