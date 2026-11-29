@@ -32,6 +32,7 @@ export default function BottomNav({
   return (
     <nav
       id="bottom-navigation-bar"
+      aria-label="Navegação principal"
       className="fixed bottom-0 left-0 right-0 z-40 bg-[#05151e] border-t border-[#1c2c36] py-2.5 px-4 flex justify-around items-center shadow-[0_-4px_10px_rgba(0,0,0,0.4)]"
     >
       <div className="w-full max-w-lg mx-auto flex justify-between items-center">
@@ -42,11 +43,14 @@ export default function BottomNav({
           return (
             <button
               key={tab.id}
+              type="button"
+              aria-current={isActive ? 'page' : undefined}
               onClick={() => onChangeTab(tab.id)}
-              className="flex flex-col items-center justify-center flex-1 py-1 px-2 relative group focus:outline-none transition-all duration-150"
+              className="relative flex min-h-11 flex-1 flex-col items-center justify-center rounded px-2 py-1 transition-all duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#E9C349] group"
             >
               <div className="relative">
                 <IconComponent
+                  aria-hidden="true"
                   className={`w-5 h-5 transition-transform duration-200 ${
                     isActive
                       ? 'text-[#f2ca50] scale-110'

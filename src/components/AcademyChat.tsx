@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import type { User } from 'firebase/auth';
-import { Maximize2, MessageCircle, Minimize2, Send, X } from 'lucide-react';
+import { Copy, Maximize2, MessageCircle, Minimize2, Send, X } from 'lucide-react';
 
 type Message = { role: 'student' | 'academy'; text: string };
 type ChatProps = {
@@ -15,10 +15,12 @@ export default function AcademyChat({ endpoint, user }: ChatProps) {
   const [messages, setMessages] = useState<Message[]>([]);
   const [error, setError] = useState('');
   const [pending, setPending] = useState(false);
+  const [copyFeedback, setCopyFeedback] = useState<{ index: number; success: boolean } | null>(null);
   const launcher = useRef<HTMLButtonElement>(null);
   const restoreFocus = useRef(false);
   const closeButton = useRef<HTMLButtonElement>(null);
   const conversation = useRef<HTMLDivElement>(null);
+  const latestMessage = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     if (open) {
@@ -31,8 +33,23 @@ export default function AcademyChat({ endpoint, user }: ChatProps) {
 
   useEffect(() => {
     const thread = conversation.current;
-    if (open && thread) thread.scrollTop = thread.scrollHeight;
+    if (!open || !thread) return;
+    const reply = latestMessage.current;
+    if (!pending && !error && messages.at(-1)?.role === 'academy' && reply) {
+      thread.scrollTop += reply.getBoundingClientRect().top - thread.getBoundingClientRect().top - 12;
+    } else {
+      thread.scrollTop = thread.scrollHeight;
+    }
   }, [open, messages, pending, error]);
+
+  async function copyAnswer(text: string, index: number) {
+    try {
+      await navigator.clipboard.writeText(text);
+      setCopyFeedback({ index, success: true });
+    } catch {
+      setCopyFeedback({ index, success: false });
+    }
+  }
 
   function closeChat() {
     restoreFocus.current = true;
@@ -132,15 +149,36 @@ export default function AcademyChat({ endpoint, user }: ChatProps) {
               Olá! Como posso ajudar nos seus estudos?
             </p>
             {messages.map((message, index) => (
-              <p
+              <div
                 key={index}
+                ref={index === messages.length - 1 ? latestMessage : undefined}
+                data-message-role={message.role}
                 className={message.role === 'student'
-                  ? 'max-w-[88%] self-end whitespace-pre-wrap break-words rounded-2xl rounded-tr-sm bg-[#E9C349] px-3 py-2.5 text-[#241a00]'
-                  : 'max-w-[88%] self-start whitespace-pre-wrap break-words rounded-2xl rounded-tl-sm bg-[#11212b] px-3 py-2.5'}
+                  ? 'max-w-[88%] self-end break-words rounded-2xl rounded-tr-sm bg-[#E9C349] px-3 py-2.5 text-[#241a00]'
+                  : 'max-w-[88%] self-start break-words rounded-2xl rounded-tl-sm bg-[#11212b] px-3 py-2.5'}
               >
-                <span className="sr-only">{message.role === 'student' ? 'Você: ' : 'Academia: '}</span>
-                {message.text}
-              </p>
+                <p className="whitespace-pre-wrap">
+                  <span className="sr-only">{message.role === 'student' ? 'Você: ' : 'Academia: '}</span>
+                  {message.text}
+                </p>
+                {message.role === 'academy' && (
+                  <>
+                    <button
+                      type="button"
+                      onClick={() => copyAnswer(message.text, index)}
+                      className="mt-1 inline-flex min-h-11 items-center gap-1.5 rounded px-1 text-xs font-semibold text-[#E9C349] hover:underline focus-visible:outline-2 focus-visible:outline-[#E9C349]"
+                    >
+                      <Copy className="size-4" aria-hidden="true" />
+                      Copiar resposta
+                    </button>
+                    {copyFeedback?.index === index && (
+                      <p role="status" className="text-xs text-[#b8c9d4]">
+                        {copyFeedback.success ? 'Resposta copiada.' : 'Não foi possível copiar. Selecione o texto para copiar.'}
+                      </p>
+                    )}
+                  </>
+                )}
+              </div>
             ))}
             {pending && <p role="status" className="text-xs text-[#b8c9d4]">Buscando resposta…</p>}
             {error && <p role="alert" className="text-sm text-rose-300">{error}</p>}

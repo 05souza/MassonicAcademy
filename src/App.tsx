@@ -23,7 +23,7 @@ import SecureViewerModal from './components/SecureViewerModal';
 import { DEFAULT_QUESTIONNAIRES } from './data/defaultQuestionnaires';
 import { Search, Info, LogIn, ChevronRight, BookOpen, Layers, Shield, Image as ImageIcon, LayoutGrid, List, Upload, Lock, Play, ThumbsUp, Heart, ArrowLeft, ChevronDown, CheckCircle2, Plus, Trash2, Edit, MoveUp, MoveDown, Check, Construction } from 'lucide-react';
 import InlineEditable from './components/InlineEditable';
-import { compressImage, isCourseCompleted } from './utils';
+import { compressImage, getCourseProgress, isCourseCompleted } from './utils';
 import { CertificateModal, CertificateData } from './components/CertificateModal';
 
 export const isAdmin = (email: string | undefined): boolean => {
@@ -2288,6 +2288,34 @@ export default function App() {
       .filter(Boolean)
   ))];
 
+  const resumeStudy = (() => {
+    if (activeTab !== 'inicio' || !currentUser) return null;
+
+    const email = currentUser.email.trim().toLowerCase();
+    const recentVisits = new Map<string, number>();
+    for (const log of accessLogs) {
+      if (log.type !== 'course' || typeof log.userEmail !== 'string' || log.userEmail.trim().toLowerCase() !== email) continue;
+      const visitedAt = Date.parse(log.timestamp) || 0;
+      if (visitedAt > (recentVisits.get(log.targetId) ?? 0)) {
+        recentVisits.set(log.targetId, visitedAt);
+      }
+    }
+
+    return lodgeReports
+      .filter(report => {
+        if ((report.itemType || 'curso') !== 'curso' || report.status === 'Inativo' || !isCourseAllowedForUser(report)) return false;
+        const prerequisite = report.prerequisiteId ? reports.find(item => item.id === report.prerequisiteId) : undefined;
+        return !prerequisite || isAdmin(currentUser.email) || isCourseCompleted(prerequisite, currentUser.email);
+      })
+      .map(report => ({
+        report,
+        ...getCourseProgress(report, currentUser.email),
+        visitedAt: recentVisits.get(report.id) ?? 0,
+      }))
+      .filter(({ completedCount, totalCount }) => completedCount > 0 && completedCount < totalCount)
+      .sort((left, right) => right.visitedAt - left.visitedAt)[0] ?? null;
+  })();
+
   // Filter computation logic (Search string + Active Category tab selection)
   const filteredReports = lodgeReports.filter((report) => {
     const matchesCategory = activeCategory === 'TODOS' || (report.category || '').trim().toLowerCase() === activeCategory.trim().toLowerCase();
@@ -2327,49 +2355,7 @@ export default function App() {
 
     if (progressFilter === 'todos') return true;
 
-    const emailKey = currentUser?.email || 'guest';
-    const saved = localStorage.getItem(`masonic_completed_${emailKey}_${report.id}`);
-    const completedMaterials = saved ? JSON.parse(saved) : {};
-    
-    let totalCount = 0;
-    let completedCount = 0;
-    
-    if (report.htmlContent) {
-      totalCount++;
-      if (completedMaterials['htmlContent']) completedCount++;
-    }
-    if (report.material1Link) {
-      totalCount++;
-      if (completedMaterials['material1']) completedCount++;
-    }
-    if (report.material2Link) {
-      totalCount++;
-      if (completedMaterials['material2']) completedCount++;
-    }
-    if (report.material3Link) {
-      totalCount++;
-      if (completedMaterials['material3']) completedCount++;
-    }
-    if (report.material4Link) {
-      totalCount++;
-      if (completedMaterials['material4']) completedCount++;
-    }
-    if (report.material5Link) {
-      totalCount++;
-      if (completedMaterials['material5']) completedCount++;
-    }
-    if (report.material6Link) {
-      totalCount++;
-      if (completedMaterials['material6']) completedCount++;
-    }
-    if (report.linkedQuestionnaireId) {
-      totalCount++;
-      if (completedMaterials['linked_questionnaire']) completedCount++;
-    }
-    if (report.additionalLink && !report.conteudoSemProva) {
-      totalCount++;
-      if (completedMaterials['proof']) completedCount++;
-    }
+    const { totalCount, completedCount } = getCourseProgress(report, currentUser?.email || 'guest');
 
     if (progressFilter === 'concluidos') {
       return totalCount > 0 && completedCount === totalCount;
@@ -2548,6 +2534,23 @@ export default function App() {
               </div>
             ) : (
               <>
+                {resumeStudy && (
+                  <section aria-labelledby="resume-study-title" className="rounded-xl border border-[#E9C349]/30 bg-[#0c1d27] p-4 sm:flex sm:items-center sm:justify-between sm:gap-4">
+                    <div className="min-w-0 space-y-1">
+                      <h2 id="resume-study-title" className="text-sm font-semibold text-[#E9C349]">Continuar estudando</h2>
+                      <p className="break-words font-semibold text-[#d4e5f2]">{resumeStudy.report.title}</p>
+                      <p className="text-sm text-[#b8c9d4]">{resumeStudy.completedCount} de {resumeStudy.totalCount} etapas concluídas</p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => handleAccessCourse(resumeStudy.report)}
+                      className="mt-3 inline-flex min-h-11 items-center justify-center rounded-lg bg-[#E9C349] px-4 py-2 text-sm font-bold text-[#241a00] hover:bg-[#ffe088] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#E9C349] sm:mt-0 sm:shrink-0"
+                    >
+                      Retomar curso
+                    </button>
+                  </section>
+                )}
+
                 {/* Cursos / Trilhas Tab switcher matching the screenshots */}
                 <div className="flex border-b border-[#1c2c36] mb-5 font-sans relative">
                   <button

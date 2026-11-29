@@ -73,10 +73,15 @@ export const compressImage = (
 
 import { ExecutiveReport } from './types';
 
-export const isCourseCompleted = (report: ExecutiveReport, userEmail: string): boolean => {
+export const getCourseProgress = (report: ExecutiveReport, userEmail: string) => {
   const emailKey = userEmail || 'guest';
   const saved = localStorage.getItem(`masonic_completed_${emailKey}_${report.id}`);
-  const completedMaterials = saved ? JSON.parse(saved) : {};
+  let completedMaterials: Record<string, boolean> = {};
+  try {
+    if (saved) completedMaterials = JSON.parse(saved) ?? {};
+  } catch {
+    // A damaged local entry should not prevent the portal from opening.
+  }
   
   let totalCount = 0;
   let completedCount = 0;
@@ -118,7 +123,11 @@ export const isCourseCompleted = (report: ExecutiveReport, userEmail: string): b
     if (completedMaterials['proof']) completedCount++;
   }
   
-  if (totalCount === 0) return false;
-  return completedCount === totalCount;
+  return { totalCount, completedCount };
+};
+
+export const isCourseCompleted = (report: ExecutiveReport, userEmail: string): boolean => {
+  const { totalCount, completedCount } = getCourseProgress(report, userEmail);
+  return totalCount > 0 && completedCount === totalCount;
 };
 

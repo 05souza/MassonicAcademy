@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { 
   Menu, 
   Search, 
@@ -52,6 +52,23 @@ export default function Header({
   logoUrl
 }: HeaderProps) {
   const [drawerOpen, setDrawerOpen] = useState(false);
+  const drawerToggle = useRef<HTMLButtonElement>(null);
+  const drawerClose = useRef<HTMLButtonElement>(null);
+  const mobileSearchToggle = useRef<HTMLButtonElement>(null);
+  const mobileSearchInput = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    if (drawerOpen) drawerClose.current?.focus();
+  }, [drawerOpen]);
+
+  useEffect(() => {
+    if (showSearch) mobileSearchInput.current?.focus();
+  }, [showSearch]);
+
+  function closeDrawer() {
+    setDrawerOpen(false);
+    drawerToggle.current?.focus();
+  }
 
   const navItems = [
     { label: 'TODOS', value: 'TODOS' },
@@ -72,13 +89,18 @@ export default function Header({
   return (
     <>
       <header id="app-header" className="sticky top-0 z-40 bg-[#06273A] border-b-2 border-[#D4AF37] px-4 py-3 flex items-center justify-between shadow-lg">
-        <div className="flex items-center gap-3">
+        <div className="flex min-w-0 items-center gap-3">
           <button
+            ref={drawerToggle}
             id="drawer-toggle-btn"
+            type="button"
+            aria-label="Abrir menu"
+            aria-expanded={drawerOpen}
+            aria-controls={drawerOpen ? 'drawer-container' : undefined}
             onClick={() => setDrawerOpen(true)}
-            className="text-[#d4e5f2] hover:text-[#f2ca50] transition-colors p-1 rounded hover:bg-[#0c354d]"
+            className="grid size-11 shrink-0 place-items-center rounded text-[#d4e5f2] hover:bg-[#0c354d] hover:text-[#f2ca50] focus-visible:outline-2 focus-visible:outline-[#E9C349]"
           >
-            <Menu className="w-6 h-6" />
+            <Menu className="w-6 h-6" aria-hidden="true" />
           </button>
           
           {logoUrl && (
@@ -90,7 +112,7 @@ export default function Header({
             />
           )}
 
-          <h1 id="header-title" className="font-sans font-semibold text-xl text-[#d4e5f2] tracking-wide">
+          <h1 id="header-title" className="truncate font-sans text-base font-semibold tracking-wide text-[#d4e5f2] sm:text-xl">
             {title}
           </h1>
         </div>
@@ -100,19 +122,25 @@ export default function Header({
             <Search className="w-4 h-4 text-[#99907c] mr-2" />
             <input
               type="text"
+              aria-label="Pesquisar títulos"
               placeholder="Pesquisar títulos..."
               value={searchQuery}
               onChange={(e) => onSearchChange(e.target.value)}
-              className="bg-transparent text-[#d4e5f2] text-sm focus:outline-none placeholder-[#99907c]"
+              className="rounded bg-transparent text-sm text-[#d4e5f2] placeholder-[#99907c] focus-visible:outline-2 focus-visible:outline-[#E9C349]"
             />
           </div>
 
           <button
+            ref={mobileSearchToggle}
             id="mobile-search-toggle"
+            type="button"
+            aria-label={showSearch ? 'Fechar pesquisa' : 'Abrir pesquisa'}
+            aria-expanded={showSearch}
+            aria-controls={showSearch ? 'mobile-search' : undefined}
             onClick={onSearchToggle}
-            className="md:hidden text-[#d4e5f2] hover:text-[#f2ca50] transition-colors p-1 rounded hover:bg-[#0c354d]"
+            className="grid size-11 shrink-0 place-items-center rounded text-[#d4e5f2] hover:bg-[#0c354d] hover:text-[#f2ca50] focus-visible:outline-2 focus-visible:outline-[#E9C349] md:hidden"
           >
-            <Search className="w-5 h-5" />
+            <Search className="w-5 h-5" aria-hidden="true" />
           </button>
 
           {/* Active Logged in User */}
@@ -129,12 +157,32 @@ export default function Header({
               {getInitials(currentUser.name)}
             </div>
           )}
-            <span className="text-[10px] font-mono font-bold text-[#f2ca50] select-none">
+            <span className="hidden select-none font-mono text-[10px] font-bold text-[#f2ca50] sm:inline">
               {currentUser.name}
             </span>
           </div>
         </div>
       </header>
+
+      {showSearch && (
+        <div id="mobile-search" role="search" className="bg-[#06273A] px-4 pb-3 md:hidden">
+          <input
+            ref={mobileSearchInput}
+            type="search"
+            aria-label="Pesquisar títulos"
+            placeholder="Pesquisar títulos..."
+            value={searchQuery}
+            onChange={event => onSearchChange(event.target.value)}
+            onKeyDown={event => {
+              if (event.key === 'Escape') {
+                onSearchToggle();
+                mobileSearchToggle.current?.focus();
+              }
+            }}
+            className="min-h-11 w-full rounded-lg border border-[#375061] bg-[#04141D] px-3 text-base focus-visible:outline-2 focus-visible:outline-[#E9C349]"
+          />
+        </div>
+      )}
 
       {/* Slide-out Navigation Drawer */}
       {drawerOpen && (
@@ -142,12 +190,20 @@ export default function Header({
           {/* Overlay */}
           <div
             id="drawer-overlay"
-            onClick={() => setDrawerOpen(false)}
+            onClick={closeDrawer}
             className="fixed inset-0 bg-black/60 backdrop-blur-xs transition-opacity"
           />
 
           {/* Drawer content */}
-          <div id="drawer-container" className="relative w-80 max-w-[85vw] bg-[#06273A] text-[#d4e5f2] h-full shadow-2xl flex flex-col z-50 border-r border-[#1c2c36] animate-slide-in">
+          <div
+            id="drawer-container"
+            role="dialog"
+            aria-label="Menu do portal"
+            onKeyDown={event => {
+              if (event.key === 'Escape') closeDrawer();
+            }}
+            className="relative w-80 max-w-[85vw] bg-[#06273A] text-[#d4e5f2] h-full shadow-2xl flex flex-col z-50 border-r border-[#1c2c36] animate-slide-in"
+          >
             {/* Header */}
             <div className="p-4 border-b border-[#1c2c36] flex items-center justify-between bg-[#04141D]">
               <div className="flex items-center gap-2">
@@ -155,8 +211,11 @@ export default function Header({
                 <span className="font-sans font-bold tracking-tight text-[#d4e5f2]">Masonic Academy</span>
               </div>
               <button
-                onClick={() => setDrawerOpen(false)}
-                className="text-[#99907c] hover:text-[#d4e5f2] p-1 rounded hover:bg-[#0c354d]"
+                ref={drawerClose}
+                type="button"
+                aria-label="Fechar menu"
+                onClick={closeDrawer}
+                className="grid size-11 place-items-center rounded text-[#99907c] hover:bg-[#0c354d] hover:text-[#d4e5f2] focus-visible:outline-2 focus-visible:outline-[#E9C349]"
               >
                 <X className="w-5 h-5" />
               </button>
@@ -205,11 +264,13 @@ export default function Header({
                 return (
                   <button
                     key={navInfo.id}
+                    type="button"
+                    aria-current={isSelected ? 'page' : undefined}
                     onClick={() => {
-                      setDrawerOpen(false);
+                      closeDrawer();
                       if (onChangeTab) onChangeTab(navInfo.id);
                     }}
-                    className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-xl border text-xs font-mono font-bold transition-all cursor-pointer ${
+                    className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-xl border text-xs font-mono font-bold transition-all cursor-pointer focus-visible:outline-2 focus-visible:outline-[#E9C349] ${
                       isSelected
                         ? 'bg-[#E9C349]/15 text-[#f2ca50] border-[#E9C349]/45 shadow-sm'
                         : 'bg-[#04141D]/30 text-[#99907c] border-[#1c2c36]/40 hover:text-[#d4e5f2] hover:bg-[#11212b]'
@@ -230,7 +291,7 @@ export default function Header({
                   setDrawerOpen(false);
                   if (onLogout) onLogout();
                 }}
-                className="text-rose-400 hover:text-rose-300 flex items-center gap-1 cursor-pointer border-none bg-transparent focus:outline-none"
+                className="flex min-h-11 items-center gap-1 rounded border-none bg-transparent px-2 text-rose-400 hover:text-rose-300 focus-visible:outline-2 focus-visible:outline-[#E9C349]"
               >
                 <LogOut className="w-3.5 h-3.5" />
                 <span>Sair</span>
