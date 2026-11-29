@@ -1,4 +1,4 @@
-﻿import argparse
+import argparse
 import json
 import os
 from pathlib import Path
@@ -26,13 +26,13 @@ def main():
         if next(rows, ()) != ("email",):
             parser.error("A planilha precisa ter somente a coluna email.")
         emails = [
-            row[0].strip().lower()
-            for row in rows
+            (row_number, row[0].strip().lower())
+            for row_number, row in enumerate(rows, start=2)
             if isinstance(row[0], str) and row[0].strip()
         ]
     finally:
         workbook.close()
-    if len(emails) != args.expected_count or len(set(emails)) != len(emails):
+    if len(emails) != args.expected_count or len({email for _, email in emails}) != len(emails):
         parser.error("Quantidade divergente ou e-mails duplicados.")
 
     certificate = credentials.Certificate(str(args.credentials))
@@ -46,19 +46,26 @@ def main():
         email = str(profile.get("email") or "").strip().lower()
         profiles.setdefault(email, []).append((snapshot.id, profile))
 
-    registry, incomplete = [], 0
-    for email in emails:
+    registry, incomplete = [], []
+    for row_number, email in emails:
         matches = profiles.get(email, [])
-        if len(matches) != 1 or matches[0][1].get("tipoUsuario") == "admin":
-            incomplete += 1
+        if not matches:
+            incomplete.append((row_number, "e-mail sem perfil correspondente no Firestore"))
+            continue
+        if len(matches) > 1:
+            incomplete.append((row_number, "mais de um perfil usa esse e-mail"))
+            continue
+        if matches[0][1].get("tipoUsuario") == "admin":
+            incomplete.append((row_number, "perfil reservado de administrador"))
             continue
         try:
             user = auth.get_user_by_email(email, app=app)
         except auth.UserNotFoundError:
-            incomplete += 1
+            incomplete.append((row_number, "e-mail sem conta no Firebase Authentication"))
             continue
         if user.disabled or user.uid == args.exclude_uid:
-            incomplete += 1
+            reason = "conta desativada" if user.disabled else "UID protegido"
+            incomplete.append((row_number, reason))
             continue
         profile_id, profile = matches[0]
         registry.append({
@@ -69,7 +76,9 @@ def main():
         })
 
     print("Contas e perfis correspondentes:", len(registry))
-    print("Contas que precisam de revisao:", incomplete)
+    print("Contas que precisam de revisao:", len(incomplete))
+    for row_number, reason in incomplete:
+        print(f"Linha {row_number}: {reason}")
     if incomplete:
         raise SystemExit("A lista nao foi gravada.")
     if len({student["uid"] for student in registry}) != len(registry):
