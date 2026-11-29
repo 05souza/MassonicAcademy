@@ -18,6 +18,7 @@ def main():
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--expected-count", type=int, required=True)
     parser.add_argument("--exclude-uid", required=True)
+    parser.add_argument("--exclude-row", type=int, action="append", default=[])
     args = parser.parse_args()
 
     workbook = load_workbook(args.workbook, read_only=True, data_only=False)
@@ -32,6 +33,10 @@ def main():
         ]
     finally:
         workbook.close()
+    excluded_rows = set(args.exclude_row)
+    if excluded_rows - {row_number for row_number, _ in emails}:
+        parser.error("As linhas excluidas precisam existir na planilha e conter um e-mail.")
+    emails = [(row_number, email) for row_number, email in emails if row_number not in excluded_rows]
     if len(emails) != args.expected_count or len({email for _, email in emails}) != len(emails):
         parser.error("Quantidade divergente ou e-mails duplicados.")
 
@@ -75,6 +80,7 @@ def main():
             "alias": str(profile.get("userAcesso") or "").strip().casefold(),
         })
 
+    print("Linhas excluidas a pedido:", len(excluded_rows))
     print("Contas e perfis correspondentes:", len(registry))
     print("Contas que precisam de revisao:", len(incomplete))
     for row_number, reason in incomplete:
